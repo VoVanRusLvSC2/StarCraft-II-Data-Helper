@@ -11,7 +11,7 @@ on:
       release_tag:
         description: Existing GitHub release tag that receives the installer
         required: true
-        default: v4.0.0-beta.3.1
+        default: v4.0.0-beta.4
 
 jobs:
   installer:
@@ -30,7 +30,7 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G "Ninja Multi-Config"
       - name: Build
-        run: cmake --build build --config Release --target SC2DataHelper SC2OptimizeMaps SC2RepairMapEnums SC2DecorOptimizeMap SC2ModkitDataProbe SC2DataHelperTests
+        run: cmake --build build --config Release --target SC2DataHelper SC2OptimizeMaps SC2RepairMapEnums SC2DecorOptimizeMap SC2ModkitDataProbe SC2DataCollectionProbe SC2DataHelperTests
       - name: Test
         shell: pwsh
         env:
@@ -54,6 +54,7 @@ jobs:
           Copy-Item build/Release/SC2OptimizeMaps.exe $stage/
           Copy-Item build/Release/SC2RepairMapEnums.exe $stage/
           Copy-Item build/Release/SC2DecorOptimizeMap.exe $stage/
+          Copy-Item build/Release/SC2DataCollectionProbe.exe $stage/
           Copy-Item build/Release/SC2ModkitDataProbe.exe $stage/
           Copy-Item resources $stage/resources -Recurse
           Copy-Item scripts $stage/scripts -Recurse
@@ -112,6 +113,7 @@ jobs:
             'SC2RepairMapEnums.exe',
             'SC2DecorOptimizeMap.exe',
             'SC2ModkitDataProbe.exe',
+            'SC2DataCollectionProbe.exe',
             'third_party/SC2Editor-MCP-Codex-LICENSE.txt',
             'Qt6Core.dll',
             'Qt6Gui.dll',

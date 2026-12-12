@@ -344,4 +344,33 @@
         <translation>Максимальное совместимое сжатие</translation>
     </message>
 </context>
+<context>
+    <name>DataCollectionPage</name>
+    <message>
+        <source>Export by family…</source>
+        <translation>Экспорт по семействам…</translation>
+    </message>
+    <message>
+        <source>Export by family</source>
+        <translation>Экспорт по семействам</translation>
+    </message>
+    <message>
+        <source>Group all active catalogs into mixed XML files and create GameData.xml in a new folder.</source>
+        <translation>Собрать записи разных типов по семействам и создать GameData.xml в новой папке.</translation>
+    </message>
+    <message>
+        <source>Export all %1 records to %2 catalogs plus GameData.xml?
+Shared and unassigned records go to GameData/base.xml. Choose a parent directory for a new Base.SC2Data folder.</source>
+        <translation>Экспортировать все записи (%1) в каталоги (%2) и создать GameData.xml?
+Общие записи и записи без семейства попадут в GameData/base.xml. Выберите, где создать папку Base.SC2Data.</translation>
+    </message>
+    <message>
+        <source>Choose export parent directory</source>
+        <translation>Выберите, где создать папку Base.SC2Data</translation>
+    </message>
+    <message>
+        <source>Catalogs exported to %1</source>
+        <translation>Каталоги сохранены в %1</translation>
+    </message>
+</context>
 </TS>

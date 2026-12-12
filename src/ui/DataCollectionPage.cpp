@@ -1,4 +1,7 @@
 #include "ui/DataCollectionPage.h"
+#include "core/FamilyLayout.h"
+#include <QFileDialog>
+#include <QMessageBox>
 
 #include "core/UnitFamilyDetector.h"
 #include "app/AppSettings.h"
@@ -181,6 +184,37 @@ DataCollectionPage::DataCollectionPage(QWidget *parent) : QWidget(parent)
     auto *preview = new QPushButton(QStringLiteral("Preview Collection"), this);
     m_apply = new QPushButton(QStringLiteral("Apply Collection"), this); m_apply->setEnabled(false);
     auto *exportButton = new QPushButton(QStringLiteral("Export Collection Report"), this);
+    auto *layoutExport = new QPushButton(tr("Export by family…"), this);
+    layoutExport->setToolTip(tr("Group all active catalogs into mixed XML files and create GameData.xml in a new folder."));
+    connect(layoutExport, &QPushButton::clicked, this, [this] {
+        const auto plan = planFamilyLayout(m_result, m_families);
+        if (!plan.error.isEmpty()) {
+            QMessageBox::warning(this, tr("Export by family"), plan.error);
+            return;
+        }
+        QStringList details;
+        int total = 0;
+        for (auto it = plan.counts.cbegin(); it != plan.counts.cend(); ++it) {
+            details << QStringLiteral("%1 (%2)").arg(it.key()).arg(it.value());
+            total += it.value();
+        }
+        QMessageBox preview(QMessageBox::Information, tr("Export by family"),
+            tr("Export all %1 records to %2 catalogs plus GameData.xml?\n"
+               "Shared and unassigned records go to GameData/base.xml. "
+               "Choose a parent directory for a new Base.SC2Data folder.").arg(total).arg(details.size()),
+            QMessageBox::Ok | QMessageBox::Cancel, this);
+        preview.setDetailedText(details.join('\n'));
+        if (preview.exec() != QMessageBox::Ok) return;
+        const QString parent = QFileDialog::getExistingDirectory(this, tr("Choose export parent directory"));
+        if (parent.isEmpty()) return;
+        const QString target = parent + "/Base.SC2Data";
+        QString error;
+        if (!plan.writeNewFolder(target, &error))
+            QMessageBox::warning(this, tr("Export by family"), error);
+        else
+            QMessageBox::information(this, tr("Export by family"), tr("Catalogs exported to %1").arg(target));
+    });
+    buttons->addWidget(layoutExport);
     buttons->addWidget(preview); buttons->addWidget(m_apply); buttons->addWidget(exportButton); buttons->addStretch(1); layout->addLayout(buttons);
     connect(m_selector, &QComboBox::currentIndexChanged, this, [this] { rebuildFamily(); });
     for (QTableWidget *table : {m_addableTable, m_existingTable, m_reviewTable})

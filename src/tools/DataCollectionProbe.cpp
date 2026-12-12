@@ -1,4 +1,7 @@
 #include "core/DataCollectionAliasMapper.h"
+#include "core/FamilyLayout.h"
+#include "CatalogActions.h"
+#include <QJsonDocument>
 #include "core/DataCollectionUnitBuilder.h"
 #include "core/FolderAnalyzer.h"
 #include "core/Sc2Archive.h"
@@ -91,6 +94,29 @@ int main(int argc, char *argv[])
     QTextStream out(stdout);
     QTextStream err(stderr);
     const QStringList args = app.arguments();
+    if (args.value(1) == "--catalog-action") return runCatalogAction(args, out, err);
+    if (args.value(1) == "--family-layout") {
+        if ((args.size() != 3 && (args.size() != 5 || args[3] != "--output"))
+            || !QFileInfo(args.value(2)).isDir()) {
+            err << "Usage: SC2DataCollectionProbe --family-layout <component-folder> [--output <new-folder>]\n";
+            return 2;
+        }
+        AnalysisResult analysis;
+        QString error;
+        if (!FolderAnalyzer().analyzeFolder(QDir(args[2]).absolutePath(), {}, &analysis, &error)) {
+            err << error << '\n';
+            return 3;
+        }
+        const auto plan = planFamilyLayout(analysis, UnitFamilyDetector().detectCollectionFamilies(analysis));
+        if (!plan.error.isEmpty() || (args.size() == 5 && !plan.writeNewFolder(args[4], &error))) {
+            err << (plan.error.isEmpty() ? error : plan.error) << '\n';
+            return 4;
+        }
+        auto report = plan.report();
+        report.insert("dryRun", args.size() == 3);
+        out << QString::fromUtf8(QJsonDocument(report).toJson(QJsonDocument::Compact)) << '\n';
+        return 0;
+    }
     const bool statsOnly = args.contains(QStringLiteral("--stats-only"));
     QStringList archiveArgs;
     for (int i = 1; i < args.size(); ++i)

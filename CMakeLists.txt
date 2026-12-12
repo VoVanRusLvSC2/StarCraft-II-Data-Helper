@@ -6,7 +6,7 @@ project(SC2DataHelper VERSION 4.0.0 LANGUAGES CXX)
 # Consumers that compare versions must use SC2DH_VERSION_NUMBER, which remains
 # a valid QVersionNumber / installer / release-tag value.
 set(SC2DH_VERSION_NUMBER "${PROJECT_VERSION}")
-set(SC2DH_VERSION_LABEL "4.0 Beta 3.1")
+set(SC2DH_VERSION_LABEL "4.0 Beta 4")
 set(SC2DH_GUI_TITLE "StarCraft-II-Data-Helper ${SC2DH_VERSION_LABEL}")
 
 function(sc2dh_apply_version_definitions target)
@@ -160,6 +160,7 @@ target_sources(SC2DataHelper PRIVATE
     src/core/MergeService.cpp
     src/core/UnitFamilyDetector.h
     src/core/UnitFamilyDetector.cpp
+    src/core/FamilyLayout.cpp
     src/core/DataCollectionScalePolicy.h
     src/core/ExternalConsumerSafetyPolicy.h
     src/core/StandardNamePlanner.h
@@ -364,6 +365,7 @@ add_executable(SC2DataHelperTests
     src/core/DuplicateFinder.cpp
     src/core/MergeService.cpp
     src/core/UnitFamilyDetector.cpp
+    src/core/FamilyLayout.cpp
     src/core/StandardNamePlanner.cpp
     src/core/ReferenceRenamer.cpp
     src/core/DataCollectionAliasMapper.cpp
@@ -444,6 +446,8 @@ endif()
 
 add_executable(SC2DataCollectionProbe
     src/tools/DataCollectionProbe.cpp
+    src/tools/CatalogActions.cpp
+    src/core/ConfigManager.cpp
     src/core/AnalysisModels.cpp
     src/core/AnalysisIndex.cpp
     src/core/ScannedFileReader.cpp
@@ -464,6 +468,7 @@ add_executable(SC2DataCollectionProbe
     src/core/DuplicateFinder.cpp
     src/core/MergeService.cpp
     src/core/UnitFamilyDetector.cpp
+    src/core/FamilyLayout.cpp
     src/core/StandardNamePlanner.cpp
     src/core/ReferenceRenamer.cpp
     src/core/DataCollectionAliasMapper.cpp
@@ -471,6 +476,11 @@ add_executable(SC2DataCollectionProbe
     src/core/DataCollectionUnitBuilder.cpp
     src/core/DeepCleanupService.cpp
 )
+if (Python3_Interpreter_FOUND)
+    add_test(NAME SC2CatalogActions COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_catalog_actions.py" "$<TARGET_FILE:SC2DataCollectionProbe>")
+    add_dependencies(SC2DataHelperTests SC2DataCollectionProbe)
+endif()
 target_include_directories(SC2DataCollectionProbe PRIVATE src)
 target_link_libraries(SC2DataCollectionProbe PRIVATE
     Qt6::Widgets

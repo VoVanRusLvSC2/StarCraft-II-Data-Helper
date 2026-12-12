@@ -247,12 +247,58 @@ public:
 
 } // namespace
 
+#include "core/FamilyLayout.h"
+
 class CoreTests : public QObject
 {
     Q_OBJECT
 
 private slots:
     void initTestCase();
+    void familyLayoutExport()
+    {
+        AnalysisResult data;
+        data.rootFolder = "example.SC2Map";
+        const QString prefix = "Base.SC2Data/GameData/";
+        data.sourceXmlByFile["Base.SC2Data/GameData.xml"] =
+            "<Includes><Catalog path='GameData/Z.xml'/><Catalog path='GameData/A.xml'/></Includes>";
+        data.sourceXmlByFile[prefix + "Z.xml"] =
+            "<Catalog><!--note--><CUnit id='Hero'><LifeMax value='10'/></CUnit><CUnit default='1'/></Catalog>";
+        data.sourceXmlByFile[prefix + "A.xml"] =
+            "<Catalog><CActorUnit id='Hero'/><CUnit id='Hero'><LifeMax value='20'/></CUnit></Catalog>";
+        data.sourceXmlByFile[prefix + "Unused.xml"] = "<Catalog><CUnit id='Inactive'/></Catalog>";
+        for (const auto &type : {QString("CUnit"), QString("CActorUnit"), QString("CUnit")}) {
+            DataNode node;
+            node.sourceFile = prefix + (data.nodes.isEmpty() ? "Z.xml" : "A.xml");
+            node.parentNode = "Catalog";
+            node.id = "Hero";
+            node.elementName = type;
+            data.nodes.append(node);
+        }
+        UnitFamily hero;
+        hero.rootId = "Hero";
+        hero.rootNodeIndex = 0;
+        hero.objects = {{0}, {1}, {2}};
+        const auto plan = planFamilyLayout(data, {hero});
+        QVERIFY2(plan.error.isEmpty(), qPrintable(plan.error));
+        QCOMPARE(plan.files.size(), 3);
+        const auto xml = plan.files.value("GameData/Unit/Hero/Hero.xml");
+        QVERIFY(xml.contains("<!--note-->") && xml.contains("CActorUnit"));
+        QVERIFY(xml.contains("\"10\"") && xml.indexOf("\"10\"") < xml.indexOf("\"20\""));
+        QVERIFY(plan.files.value("GameData/base.xml").contains("default=\"1\""));
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QString error;
+        const QString target = dir.filePath("Base.SC2Data");
+        QVERIFY2(plan.writeNewFolder(target, &error), qPrintable(error));
+        QVERIFY(!plan.writeNewFolder(target, &error));
+        AnalysisResult check;
+        QVERIFY2(FolderAnalyzer().analyzeFolder(dir.path(), {}, &check, &error), qPrintable(error));
+        QCOMPARE(check.nodes.size(), 4);
+        QVERIFY(check.parseErrors.isEmpty());
+        data.sourceXmlByFile.remove(prefix + "A.xml");
+        QVERIFY(!planFamilyLayout(data, {hero}).error.isEmpty());
+    }
     void actorUnitBirthTokenCreatesUsageRoot();
     void galaxyRenameOnlyChangesTypedLiteralSpans();
     void galaxyOpaqueStringBlocksRename();

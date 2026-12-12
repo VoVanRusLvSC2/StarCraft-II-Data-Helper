@@ -1,6 +1,6 @@
 # StarCraft II Data Helper
 
-> **4.0 Beta 3.1.** Основная функция оптимизатора — преобразование размещённого декора и юнитов в Galaxy с обратным восстановлением разметки из скрипта. JSON/XML для восстановления по умолчанию выключены и доступны как дополнительный режим в настройках.
+> **4.0 Beta 4.** Основная функция оптимизатора — преобразование размещённого декора и юнитов в Galaxy с обратным восстановлением разметки из скрипта. JSON/XML для восстановления по умолчанию выключены и доступны как дополнительный режим в настройках.
 >
 > **Primary workflow:** convert placed decor and eligible units to Galaxy, then rebuild native placements from that script. This release is a **Beta**.
 
@@ -37,6 +37,45 @@ optimized map copy, and rebuild placements from its generated Galaxy when needed
 - Open an Optimization Wizard for batch review before apply
 - Check GitHub Releases for newer semantic versions; release builds also have a
   portable ZIP and an automatically built Windows installer
+
+## Export mixed catalogs by family
+
+After analyzing a single map, mod or component folder, open **Data Collection →
+Export by family…**. Expand the details to review paths and record counts
+for **all** active local catalogs. Choose a parent directory without an existing
+`Base.SC2Data` folder. Export writes a new catalog tree and its `GameData.xml`
+manifest. It does not change the source, apply collection proposals, copy assets
+or package a playable map. Use the exported tree as a replacement catalog set
+in a working copy. Loading both sets can duplicate declarations.
+
+The layout follows the mixed XML pattern in
+[Base.SC2Data](https://github.com/ShadowDragonSC2/Base.SC2Data).
+For example, `GameData/Unit/Hero/Hero.xml` can contain a unit, its actor,
+models, sounds and nested `Hero_…` or `Hero@…` families. Other ability and
+weapon roots receive separate files. Shared, default and unassigned records go
+to `GameData/base.xml`. Ownership combines the existing collection graph
+with ID conventions. Review ambiguous names and inheritance in the editor.
+
+From a build directory with the Qt runtime available, preview or export a
+component folder using the same planner. Both commands return JSON.
+
+    .\SC2DataCollectionProbe.exe --family-layout C:\Maps\Example.SC2Map
+    .\SC2DataCollectionProbe.exe --family-layout C:\Maps\Example.SC2Map --output C:\Exports\Base.SC2Data
+
+The companion SC2Editor-MCP-Codex tool `data.family_layout` uses the absolute
+probe path in the server environment variable `SC2_DATA_HELPER_PROBE` or
+the local `.sc2-data-helper-probe` file at the server installation root.
+Call with `{}` to preview or `{"dryRun":false}` to export into a fresh
+`.sc2mcp-output/family-layout-*/Base.SC2Data` directory in the workspace.
+The MCP server uses saved component files and requires a clean draft list.
+
+The same probe accepts `--catalog-action <component-folder> <request.json>`.
+Use `{"action":"unused"}` to list safe candidates. Select exact identities
+with `"objects":["Effect,OldHit"]`. Use `{"action":"collectionAdd","collection":"Hero","objects":["Actor,Hero"]}`
+to preview additions to an existing local collection, including one in a mixed
+catalog. Both operations preview by default. Set `"dryRun":false` to apply with
+Data Helper transaction checks and backups. MCP exposes these operations as
+`data.helper_unused` and `data.collection_add`.
 
 ## Optional ModKit effective Data inspection
 
